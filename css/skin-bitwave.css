@@ -1,0 +1,213 @@
+html[data-skin="bitwave"] {
+--bw-bg: #0b0f2b;
+--bw-panel: #151a45;
+--bw-panel-alt: #460071;
+--bw-input: #0b0f2b;
+--bw-main: #09fbff;
+--bw-bright: #9ef9ff;
+--bw-dim: #9ef9ff;
+--bw-sage: #9881ff;
+--bw-border: #460071;
+--bw-shadow: #d403e1;
+--bw-grad-a: #03ccff;
+--bw-grad-b: #ff5ca8;
+--bw-rgb: 9, 251, 255;
+--bw-scan: #ffffff08;
+--bw-dot: #9ef9ff;
+--bw-sky-a: #0b0f2b;
+--bw-sky-b: #460071;
+--bw-sky-c: #ff5ca8;
+--green-main: var(--bw-main);
+--green-bright: var(--bw-bright);
+--green-dim: var(--bw-dim);
+--green-sage: var(--bw-sage);
+--green-border: var(--bw-border);
+--text-main: #f5f8ff;
+--text-muted: #bc6cff;
+--bg-void: var(--bw-bg);
+--bg-panel: var(--bw-panel);
+--bg-panel-alt: var(--bw-panel-alt);
+--bg-input: var(--bw-input);
+--rgb: var(--bw-rgb);
+--green-glow: rgba(var(--bw-rgb), 0.26);
+background: transparent;
+}
+html[data-skin="bitwave"][data-bw-preset="sunset"],
+html[data-skin="bitwave"][data-bitwave-palette="sunset"] {
+--bw-bg: #140826;
+--bw-panel: #261042;
+--bw-panel-alt: #4b1557;
+--bw-input: #140826;
+--bw-main: #ff5ca8;
+--bw-bright: #ffb86b;
+--bw-dim: #ff8cc2;
+--bw-sage: #bc6cff;
+--bw-border: #69176e;
+--bw-shadow: #03ccff;
+--bw-grad-a: #ff5ca8;
+--bw-grad-b: #ffb86b;
+--bw-rgb: 255, 92, 168;
+--bw-scan: #ffd6ec0b;
+--bw-dot: #ffb86b;
+--bw-sky-a: #140826;
+--bw-sky-b: #69176e;
+--bw-sky-c: #ff9e44;
+}
+html[data-skin="bitwave"][data-bw-preset="mint"],
+html[data-skin="bitwave"][data-bitwave-palette="mint"] {
+--bw-bg: #061b20;
+--bw-panel: #0d2b33;
+--bw-panel-alt: #184b59;
+--bw-input: #061b20;
+--bw-main: #00f0ff;
+--bw-bright: #beffea;
+--bw-dim: #7cf7e4;
+--bw-sage: #9881ff;
+--bw-border: #175c6e;
+--bw-shadow: #ff5ca8;
+--bw-grad-a: #00f0ff;
+--bw-grad-b: #beffea;
+--bw-rgb: 0, 240, 255;
+--bw-scan: #beffea0a;
+--bw-dot: #beffea;
+--bw-sky-a: #061b20;
+--bw-sky-b: #175c6e;
+--bw-sky-c: #9881ff;
+}
+html[data-skin="bitwave"][data-bw-preset="arcade"],
+html[data-skin="bitwave"][data-bitwave-palette="arcade"] {
+--bw-bg: #10081f;
+--bw-panel: #1f113d;
+--bw-panel-alt: #391c6e;
+--bw-input: #10081f;
+--bw-main: #ffb86b;
+--bw-bright: #f4a4f5;
+--bw-dim: #ffd29d;
+--bw-sage: #03ccff;
+--bw-border: #5a228a;
+--bw-shadow: #09fbff;
+--bw-grad-a: #ffb86b;
+--bw-grad-b: #f4a4f5;
+--bw-rgb: 255, 184, 107;
+--bw-scan: #fff3d60b;
+--bw-dot: #f4a4f5;
+--bw-sky-a: #10081f;
+--bw-sky-b: #5a228a;
+--bw-sky-c: #03ccff;
+}
+html[data-skin="bitwave"][data-bw-preset="sunset"],
+html[data-skin="bitwave"][data-bitwave-palette="sunset"],
+html[data-skin="bitwave"][data-bw-preset="mint"],
+html[data-skin="bitwave"][data-bitwave-palette="mint"],
+html[data-skin="bitwave"][data-bw-preset="arcade"],
+html[data-skin="bitwave"][data-bitwave-palette="arcade"] {
+--green-main: var(--bw-main);
+--green-bright: var(--bw-bright);
+--green-dim: var(--bw-dim);
+--green-sage: var(--bw-sage);
+--green-border: var(--bw-border);
+--bg-void: var(--bw-bg);
+--bg-panel: var(--bw-panel);
+--bg-panel-alt: var(--bw-panel-alt);
+--bg-input: var(--bw-input);
+--rgb: var(--bw-rgb);
+--green-glow: rgba(var(--bw-rgb), 0.26);
+}
+html[data-skin="bitwave"] .app-shell { transform: none; overflow: visible; }
+html[data-skin="bitwave"] .bottom-nav {
+position: fixed;
+bottom: 0;
+left: 50%;
+transform: translateX(-50%);
+width: 100%;
+max-width: 480px;
+z-index: 650;
+padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+}
+html[data-skin="bitwave"] .btn,
+html[data-skin="bitwave"] .chip,
+html[data-skin="bitwave"] .nav-btn {
+border-width: 2px;
+box-shadow: 3px 3px 0 var(--bw-shadow);
+}
+html[data-skin="bitwave"] .btn:active:not(:disabled),
+html[data-skin="bitwave"] .nav-btn:active:not(:disabled) {
+translate: 3px 3px;
+box-shadow: none;
+}
+html[data-skin="bitwave"] .btn-primary,
+html[data-skin="bitwave"] .chip.active,
+html[data-skin="bitwave"] .chip[aria-pressed="true"],
+html[data-skin="bitwave"] .nav-btn.active,
+html[data-skin="bitwave"] .window-titlebar,
+html[data-skin="bitwave"] .topbar-status {
+background: linear-gradient(90deg, var(--bw-grad-a), var(--bw-grad-b));
+color: #05020a;
+}
+html[data-skin="bitwave"] .modal-panel,
+html[data-skin="bitwave"] .login-window,
+html[data-skin="bitwave"] .deck-card {
+border-style: double;
+border-width: 4px;
+box-shadow: 6px 6px 0 var(--bw-shadow);
+}
+html[data-skin="bitwave"] .pin-box,
+html[data-skin="bitwave"] .item-card,
+html[data-skin="bitwave"] .post,
+html[data-skin="bitwave"] .ranking-card {
+box-shadow: 4px 4px 0 var(--bw-shadow);
+}
+html[data-skin="bitwave"] .nav-btn.msn-alert,
+html[data-skin="bitwave"] .nav-btn.msn-blink,
+html[data-skin="bitwave"] .nav-btn[data-msn-alert="true"] {
+animation: bwMsnPulse 1s steps(2, end) infinite;
+}
+@keyframes bwMsnPulse {
+0%, 100% { box-shadow: 3px 3px 0 var(--bw-shadow); filter: brightness(1); }
+50% { box-shadow: 0 0 12px var(--bw-main), 3px 3px 0 var(--bw-grad-b); filter: brightness(1.25); }
+}
+html[data-skin="bitwave"].bw-channel-flash::after {
+content: "";
+position: fixed;
+inset: 0;
+z-index: 9998;
+pointer-events: none;
+background: rgba(255, 255, 255, 0.22);
+}
+html[data-skin="bitwave"]::before {
+content: "";
+position: fixed;
+inset: 0;
+z-index: 0;
+pointer-events: none;
+background:
+repeating-linear-gradient(0deg, var(--bw-scan) 0 2px, transparent 2px 6px),
+radial-gradient(var(--bw-dot) 1px, transparent 1.5px) 0 0 / 41px 43px,
+linear-gradient(var(--bw-sky-a), var(--bw-sky-b) 70%, var(--bw-sky-c) 130%);
+}
+html[data-skin="bitwave"][data-bw-motion="on"]::before {
+animation: bwBackgroundDrift 12s steps(12, end) infinite;
+}
+html[data-skin="bitwave"][data-bw-motion="off"]::before {
+animation: none;
+}
+@keyframes bwBackgroundDrift {
+0% { background-position: 0 0, 0 0, 0 0; }
+100% { background-position: 0 12px, 0 12px, 0 0; }
+}
+html[data-skin="bitwave"][data-bw-mode="vhs"]::before {
+background:
+repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, rgba(0, 0, 0, 0.28) 1px 4px),
+linear-gradient(135deg, var(--bw-sky-a) 0%, var(--bw-sky-b) 55%, var(--bw-sky-c) 130%);
+}
+html[data-skin="bitwave"] #crt-bg-canvas { display: none; }
+@media (prefers-reduced-motion: reduce) {
+html[data-skin="bitwave"] .nav-btn.msn-alert,
+html[data-skin="bitwave"] .nav-btn.msn-blink,
+html[data-skin="bitwave"] .nav-btn[data-msn-alert="true"] {
+animation: none;
+}
+html[data-skin="bitwave"]::before {
+animation: none;
+}
+}

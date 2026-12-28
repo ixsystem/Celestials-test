@@ -1,0 +1,198 @@
+html[data-skin="darksynth"] {
+--ds-bg: #07040d;
+--ds-panel: #120a22;
+--ds-panel-alt: #1c1859;
+--ds-input: #07040d;
+--ds-main: #fe6ef0;
+--ds-bright: #ff8ff4;
+--ds-dim: #ff8ff4;
+--ds-sage: #8b0535;
+--ds-border: #440327;
+--ds-shadow: #0446ef;
+--ds-grad-a: #f10393;
+--ds-grad-b: #fe6ef0;
+--ds-rgb: 254, 110, 240;
+--ds-grid: #f1039355;
+--ds-horizon-a: #07040d;
+--ds-horizon-b: #1c1859;
+--ds-horizon-c: #440327;
+--green-main: var(--ds-main);
+--green-bright: var(--ds-bright);
+--green-dim: var(--ds-dim);
+--green-sage: var(--ds-sage);
+--green-border: var(--ds-border);
+--text-main: #fbf4ff;
+--text-muted: #d6b8f0;
+--bg-void: var(--ds-bg);
+--bg-panel: var(--ds-panel);
+--bg-panel-alt: var(--ds-panel-alt);
+--bg-input: var(--ds-input);
+--rgb: var(--ds-rgb);
+--green-glow: rgba(var(--ds-rgb), 0.28);
+background: transparent;
+}
+html[data-skin="darksynth"][data-ds-preset="aqua"],
+html[data-skin="darksynth"][data-darksynth-palette="aqua"] {
+--ds-bg: #050a14;
+--ds-panel: #0a172c;
+--ds-panel-alt: #102442;
+--ds-input: #050a14;
+--ds-main: #00d9ff;
+--ds-bright: #8ef2ff;
+--ds-dim: #5ce1ff;
+--ds-sage: #0446ef;
+--ds-border: #0f2d6b;
+--ds-shadow: #f10393;
+--ds-grad-a: #0446ef;
+--ds-grad-b: #00d9ff;
+--ds-rgb: 0, 217, 255;
+--ds-grid: #00d9ff55;
+--ds-horizon-a: #050a14;
+--ds-horizon-b: #0f2d6b;
+--ds-horizon-c: #1c1859;
+}
+html[data-skin="darksynth"][data-ds-preset="crimson"],
+html[data-skin="darksynth"][data-darksynth-palette="crimson"] {
+--ds-bg: #0b0308;
+--ds-panel: #1f0713;
+--ds-panel-alt: #330b1f;
+--ds-input: #0b0308;
+--ds-main: #ff2e55;
+--ds-bright: #ff8fa3;
+--ds-dim: #ff5c7a;
+--ds-sage: #8b0535;
+--ds-border: #440327;
+--ds-shadow: #7209b7;
+--ds-grad-a: #8b0535;
+--ds-grad-b: #ff2e55;
+--ds-rgb: 255, 46, 85;
+--ds-grid: #ff2e5555;
+--ds-horizon-a: #0b0308;
+--ds-horizon-b: #440327;
+--ds-horizon-c: #240415;
+}
+html[data-skin="darksynth"][data-ds-preset="amber"],
+html[data-skin="darksynth"][data-darksynth-palette="amber"] {
+--ds-bg: #0b0603;
+--ds-panel: #1f1008;
+--ds-panel-alt: #33190c;
+--ds-input: #0b0603;
+--ds-main: #ff8800;
+--ds-bright: #ffc46b;
+--ds-dim: #ffa630;
+--ds-sage: #9e2a00;
+--ds-border: #4a1500;
+--ds-shadow: #f10393;
+--ds-grad-a: #d90429;
+--ds-grad-b: #ff8800;
+--ds-rgb: 255, 136, 0;
+--ds-grid: #ff880055;
+--ds-horizon-a: #0b0603;
+--ds-horizon-b: #4a1500;
+--ds-horizon-c: #1c1859;
+}
+html[data-skin="darksynth"][data-ds-preset="aqua"],
+html[data-skin="darksynth"][data-darksynth-palette="aqua"],
+html[data-skin="darksynth"][data-ds-preset="crimson"],
+html[data-skin="darksynth"][data-darksynth-palette="crimson"],
+html[data-skin="darksynth"][data-ds-preset="amber"],
+html[data-skin="darksynth"][data-darksynth-palette="amber"] {
+--green-main: var(--ds-main);
+--green-bright: var(--ds-bright);
+--green-dim: var(--ds-dim);
+--green-sage: var(--ds-sage);
+--green-border: var(--ds-border);
+--bg-void: var(--ds-bg);
+--bg-panel: var(--ds-panel);
+--bg-panel-alt: var(--ds-panel-alt);
+--bg-input: var(--ds-input);
+--rgb: var(--ds-rgb);
+--green-glow: rgba(var(--ds-rgb), 0.28);
+}
+html[data-skin="darksynth"] .app-shell { transform: none; overflow: visible; }
+html[data-skin="darksynth"] .bottom-nav {
+position: fixed;
+bottom: 0;
+left: 50%;
+transform: translateX(-50%);
+width: 100%;
+max-width: 480px;
+z-index: 650;
+padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+}
+html[data-skin="darksynth"] .btn,
+html[data-skin="darksynth"] .chip,
+html[data-skin="darksynth"] .nav-btn {
+border-width: 2px;
+box-shadow: 3px 3px 0 var(--ds-shadow);
+}
+html[data-skin="darksynth"] .btn:active:not(:disabled),
+html[data-skin="darksynth"] .nav-btn:active:not(:disabled) {
+translate: 3px 3px;
+box-shadow: none;
+}
+html[data-skin="darksynth"] .btn-primary,
+html[data-skin="darksynth"] .chip.active,
+html[data-skin="darksynth"] .chip[aria-pressed="true"],
+html[data-skin="darksynth"] .nav-btn.active,
+html[data-skin="darksynth"] .window-titlebar,
+html[data-skin="darksynth"] .topbar-status {
+background: linear-gradient(90deg, var(--ds-grad-a), var(--ds-grad-b));
+color: #05020a;
+}
+html[data-skin="darksynth"] .modal-panel,
+html[data-skin="darksynth"] .login-window,
+html[data-skin="darksynth"] .deck-card {
+border-style: double;
+border-width: 4px;
+box-shadow: 6px 6px 0 var(--ds-shadow);
+}
+html[data-skin="darksynth"] .pin-box,
+html[data-skin="darksynth"] .item-card,
+html[data-skin="darksynth"] .post,
+html[data-skin="darksynth"] .ranking-card {
+box-shadow: 4px 4px 0 var(--ds-shadow);
+}
+html[data-skin="darksynth"] .nav-btn.msn-alert,
+html[data-skin="darksynth"] .nav-btn.msn-blink,
+html[data-skin="darksynth"] .nav-btn[data-msn-alert="true"] {
+animation: dsMsnPulse 1s steps(2, end) infinite;
+}
+@keyframes dsMsnPulse {
+0%, 100% { box-shadow: 3px 3px 0 var(--ds-shadow); filter: brightness(1); }
+50% { box-shadow: 0 0 12px var(--ds-main), 3px 3px 0 var(--ds-grad-a); filter: brightness(1.25); }
+}
+html[data-skin="darksynth"]::before {
+content: "";
+position: fixed;
+inset: 0;
+z-index: 0;
+pointer-events: none;
+background:
+repeating-linear-gradient(90deg, transparent 0 38px, var(--ds-grid) 38px 40px) bottom/100% 28% no-repeat,
+repeating-linear-gradient(0deg, transparent 0 18px, var(--ds-grid) 18px 20px) bottom/100% 28% no-repeat,
+radial-gradient(#fff 1px, transparent 1.5px) 0 0/47px 53px,
+radial-gradient(var(--ds-main) 1px, transparent 1.5px) 23px 29px/71px 67px,
+linear-gradient(var(--ds-horizon-a) 50%, var(--ds-horizon-b) 75%, var(--ds-horizon-c));
+}
+html[data-skin="darksynth"][data-ds-motion="on"]::before {
+animation: dsBackgroundDrift 18s ease-in-out infinite alternate;
+}
+html[data-skin="darksynth"][data-ds-motion="off"]::before {
+animation: none;
+}
+@keyframes dsBackgroundDrift {
+0% { background-position: 0 0, 0 0, 0 0, 23px 29px, 0 0; }
+100% { background-position: 0 -24px, 0 -24px, 0 -24px, 23px 5px, 0 0; }
+}
+html[data-skin="darksynth"] #crt-bg-canvas { display: none; }
+@media (prefers-reduced-motion: reduce) {
+html[data-skin="darksynth"] .nav-btn.msn-alert,
+html[data-skin="darksynth"] .nav-btn.msn-blink,
+html[data-skin="darksynth"] .nav-btn[data-msn-alert="true"] {
+animation: none;
+}
+html[data-skin="darksynth"]::before {
+animation: none;
+}
+}
