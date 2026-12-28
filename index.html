@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>CELESTIALS </title>
+  <link rel="manifest" href="./manifest.json?v=3" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20192%20192%27%3E%3Crect%20width%3D%27192%27%20height%3D%27192%27%20fill%3D%27%230a0b08%27/%3E%3Cg%20transform%3D%27translate%2896%2096%29%20scale%28.66%29%20translate%28-96%20-96%29%27%20fill%3D%27none%27%20stroke%3D%27%23dce5b8%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2796%27%20cy%3D%2796%27%20r%3D%2774%27%20stroke-width%3D%278%27/%3E%3Cpath%20stroke-width%3D%277%27%20d%3D%27M96%20164L137%2040%2032%20114h128L55%2040z%27/%3E%3C/g%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#050805" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    /* Proteção crítica: impede tela preta e elementos soltos caso o CSS demore ou fique em cache */
+    .hidden { display: none !important; }
+    #crt-bg-canvas, #aero-bubbles-svg, #aero-bg-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: -1;
+    }
+    html, body { margin: 0; padding: 0; background: #050805; color: #dde6dc; }
+  </style>
+  <link rel="stylesheet" href="css/base.css?v=1.18" />
+  <link rel="stylesheet" href="css/skin-aero.css?v=1.18" />
+  <link rel="stylesheet" href="css/skin-darksynth.css?v=1.18" />
+  <link rel="stylesheet" href="css/skin-bitwave.css?v=1.18" />
+  <script src="js/skins.js?v=1.18"></script>
+</head>
+<body>
+  <canvas id="crt-bg-canvas" aria-hidden="true"></canvas>
+  <div id="aero-bg-layer" aria-hidden="true"></div>
+  <svg id="aero-bubbles-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="aeroBubbleGrad" cx="32%" cy="28%" r="68%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+        <stop offset="45%" stop-color="#8ce8ff" stop-opacity="0.34" />
+        <stop offset="85%" stop-color="#1982d1" stop-opacity="0.22" />
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.65" />
+      </radialGradient>
+    </defs>
+    <g id="aeroBubblesGroup"></g>
+  </svg>
+
+  <div id="loadingOverlay" class="loading-overlay hidden" role="status" aria-live="polite">
+    <div class="loading-box crt-reveal">
+      <div class="loading-symbol">
+        <span id="loadingIcon" class="loader-icon">🪽</span>
+        <span class="loader-dot">.</span><span class="loader-dot">.</span><span class="loader-dot">.</span>
+      </div>
+      <div id="loadingText" class="loading-text">SINCRONIZANDO...</div>
+    </div>
+  </div>
+
+  <section id="loginScreen" class="login-screen" aria-label="Autenticação do sistema">
+    <div class="login-window crt-reveal">
+      <div class="window-titlebar">
+        <span>⛧ CELESTIALS.EXE // LOGIN</span>
+        <div class="window-controls" aria-hidden="true">
+          <span class="win-ctrl">_</span><span class="win-ctrl">□</span><span class="win-ctrl">X</span>
+        </div>
+      </div>
+      <div class="login-body">
+        <div class="login-header">
+          <div class="pentagram-spin login-emblem" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.6">
+              <circle cx="12" cy="12" r="9.5"></circle>
+              <path stroke-linejoin="round" d="M12 21L17.3 5.2 4 14.5h16L6.7 5.2z"></path>
+            </svg>
+          </div>
+          <h1 class="login-title crt-glow">CELESTIALS</h1>
+          <p class="login-subtitle">TERMINAL PRIVADO // IX • CORVIDEUS • LE CIEL</p>
+        </div>
+
+        <form id="loginForm" class="login-form" novalidate>
+          <div class="field-group">
+            <label for="loginEmail" class="field-label">E-mail do sistema</label>
+            <input id="loginEmail" type="email" inputmode="email" autocomplete="email" />
+          </div>
+          <div class="field-group">
+            <label for="loginPinInput" class="field-label">Senha</label>
+            <input id="loginPinInput" type="password" placeholder="Digite a senha" autocomplete="current-password" required />
+          </div>
+          <label class="field-hint"><input type="checkbox" id="lembrar" /> Lembrar de mim neste aparelho</label>
+          <div id="loginError" class="alert-error hidden"></div>
+          <button type="submit" class="btn btn-primary" style="width:100%; padding:13px;">ENTRAR</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div id="appShell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-status">
+        <span>⛧ CELESTIALS // <span id="syncStatusText">LOCAL</span></span>
+        <span id="loggedSystemBadge">SYS: IX / NIHILITY</span>
+      </div>
+      <div class="topbar-controls">
+        <div class="front-picker">
+          <span>FRENTE:</span>
+          <label for="frontingSelect" class="sr-only">Quem está na frente?</label>
+          <select id="frontingSelect"></select>
+        </div>
+        <button id="openFilterBtn" type="button" class="btn btn-sm">
+          FILTROS <span id="filterActiveDot" class="filter-dot hidden"></span>
+        </button>
+        <button id="logoutBtn" type="button" class="btn btn-sm">SAIR</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div class="aba-topo">
+        <button type="button" id="btnAbaInfo" class="btn btn-sm" aria-label="O que é esta aba">ⓘ</button>
+        <h2 id="abaTitulo" class="section-title">DESCOBRIR</h2>
+        <span></span>
+      </div>
+      <div id="abaAjuda" class="empty-box hidden"></div>
+
+      <section id="tab-discover" class="tab-panel crt-reveal">
+        <div id="deckContainer"></div>
+        <div id="actionButtons" class="deck-actions">
+          <button id="btnPass" type="button" class="btn action-btn">&#10140; PASSAR</button>
+          <button id="btnSuper" type="button" class="btn action-btn">&#9733; SUPER</button>
+          <button id="btnLike" type="button" class="btn btn-primary action-btn">&#9829; LIKE</button>
+        </div>
+      </section>
+
+      <section id="tab-matches" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <p class="section-sub">Conexões mútuas de <strong id="matchesOwnerName">...</strong></p>
+          </div>
+          <span class="status-tag">STATUS: SYNC</span>
+        </div>
+        <div class="pin-box">
+          <div class="field-label">SEU HUMOR AGORA</div>
+          <input id="meuHumor" type="text" maxlength="40" placeholder="Escreva como você está" />
+          <div class="field-label">RECADO</div>
+          <select id="meuRecado">
+            <option value="">—</option>
+            <option>AFK</option>
+            <option>Troquei de front</option>
+            <option>Respondo depois</option>
+            <option>Ocupade</option>
+            <option>Indo dormir</option>
+            <option>Pode chamar</option>
+          </select>
+        </div>
+        <div id="matchesList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </section>
+
+      <section id="tab-library" class="tab-panel hidden">
+        <div class="section-head">
+          <div>
+            <p class="section-sub">Somente alters de <strong id="librarySystemName">...</strong></p>
+          </div>
+          <button id="openCreateAlterBtn" type="button" class="btn btn-primary btn-sm">+ NOVO PERFIL</button>
+        </div>
+        <div id="libraryList" style="display:flex; flex-direction:column; gap:10px;"></div>
+        <div id="libraryPagination" class="chip-row" style="justify-content:center; margin-top:6px;"></div>
+      </section>
+
+      <section id="tab-mural" class="tab-panel hidden">
+        <span class="status-tag" style="align-self:flex-end">VERSÃO 1.18</span>
+        <div id="contadores" class="post" style="font-size:10px;padding:7px 9px;display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:4px 8px;"></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">
+          <button type="button" class="btn btn-sm btn-primary" data-sec="posts">POSTS</button>
+          <button type="button" class="btn btn-sm" data-sec="arcade">JOGOS</button>
+          <button type="button" class="btn btn-sm" data-sec="ranking">RANKING</button>
+        </div>
+        <div id="sec-posts" style="display:flex;flex-direction:column;gap:8px">
+          <form id="postForm" class="pin-box" style="padding:9px;gap:6px;margin-top:0">
+            <textarea id="postText" maxlength="280" placeholder="No que você está pensando?" style="min-height:48px"></textarea>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center">
+              <input id="postFoto" type="url" placeholder="Link da foto (opcional)" />
+              <select id="postDur" style="width:auto;padding:7px"><option value="12">12h</option><option value="8">8h</option><option value="6">6h</option></select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">PUBLICAR</button>
+          </form>
+          <div id="feed" style="display:flex;flex-direction:column;gap:10px"></div>
+        </div>
+        <div id="sec-quiz" class="hidden" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div id="sec-jogo" class="hidden" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div id="sec-arcade" class="hidden" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div id="sec-semana" class="hidden" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div id="sec-ranking" class="hidden" style="display:flex;flex-direction:column;gap:10px"></div>
+      </section>
+
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="section-head"><span class="status-tag">VERSÃO 1.18</span></div>
+        <div class="pin-box">
+          <div class="field-label">ESTÉTICA (SÓ NESTE APARELHO)</div>
+          <div id="skinList" class="theme-grid">
+            <button type="button" class="btn btn-sm btn-primary" data-skin="crt">TERMINAL CRT</button>
+            <button type="button" class="btn btn-sm" data-skin="aero">FRUTIGER AERO</button>
+            <button type="button" class="btn btn-sm" data-skin="darksynth">Darksynth</button>
+            <button type="button" class="btn btn-sm" data-skin="bitwave">Bitwave</button>
+          </div>
+          <div id="skinPresetBox" class="hidden" style="display:flex;flex-direction:column;gap:6px">
+            <div class="field-label" id="skinPresetLabel">PALETA</div>
+            <div id="skinPresetList" class="theme-grid"></div>
+          </div>
+          <div id="bitwaveModeBox" class="hidden" style="display:flex;flex-direction:column;gap:6px">
+            <div class="field-label">CANAL TV BITWAVE</div>
+            <select id="bitwaveModeSel">
+              <option value="grid">Grade Vaporwave + Estrelas</option>
+              <option value="sky">Céu 8-bit Dithered</option>
+              <option value="vhs">Estática Analógica TV</option>
+            </select>
+          </div>
+          <div id="aeroPaletteBox" class="hidden" style="display:flex;flex-direction:column;gap:6px">
+            <div class="field-label">PALETA AERO</div>
+            <div id="aeroPaletteList" class="theme-grid"></div>
+          </div>
+          <div id="crtThemeBox" style="display:flex;flex-direction:column;gap:6px">
+            <div class="field-label">COR DA INTERFACE (SÓ NESTE APARELHO)</div>
+            <div id="themeList" class="theme-grid"></div>
+          </div>
+          <div id="crtFundoBox" style="display:flex;flex-direction:column;gap:6px">
+            <div class="field-label">FUNDO ANIMADO</div>
+            <select id="fundoSel">
+              <option value="estrelas">Estrelas</option>
+              <option value="chuva">Chuva digital</option>
+              <option value="grade">Grade</option>
+              <option value="nenhum">Sem animação</option>
+            </select>
+          </div>
+          <div id="aeroFundoBox" class="hidden" style="display:flex;flex-direction:column;gap:6px">
+            <div class="field-label">FUNDO ANIMADO</div>
+            <select id="aeroFundoSel">
+              <option value="bubbles">Com bolhas</option>
+              <option value="none">Sem bolhas</option>
+            </select>
+          </div>
+          <div id="darksynthFundoBox" class="hidden" style="display:flex;flex-direction:column;gap:6px">
+            <div class="field-label">FUNDO ANIMADO</div>
+            <select id="darksynthFundoSel">
+              <option value="on">Animado</option>
+              <option value="off">Estático</option>
+            </select>
+          </div>
+          <div id="bitwaveFundoBox" class="hidden" style="display:flex;flex-direction:column;gap:6px">
+            <div class="field-label">FUNDO ANIMADO</div>
+            <select id="bitwaveFundoSel">
+              <option value="on">Animado</option>
+              <option value="off">Estático</option>
+            </select>
+          </div>
+        </div>
+        <div id="celestialsBackupBar" class="pin-box">
+          <div class="field-label">BACKUP DO SISTEMA (JSON)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" id="btnExportJson" class="btn btn-sm">EXPORTAR JSON</button>
+            <button type="button" id="btnImportJson" class="btn btn-sm">IMPORTAR JSON</button>
+            <input type="file" id="inputImportJson" accept=".json,application/json" class="hidden" />
+          </div>
+          <span id="backupStatus" class="field-hint"></span>
+        </div>
+        <div class="pin-box">
+          <div class="field-label">SOM DE NOVA MENSAGEM</div>
+          <button type="button" id="btnSom" class="btn btn-sm">SOM: DESLIGADO</button>
+          <div class="field-label">CONTA</div>
+          <span id="contaEmail" class="field-hint"></span>
+          <input id="senhaAtual" type="password" placeholder="Senha atual (obrigatória)" autocomplete="current-password" />
+          <input id="novoEmail" type="email" placeholder="Novo e-mail" />
+          <button type="button" id="btnEmail" class="btn btn-sm">TROCAR E-MAIL</button>
+          <input id="novaSenha" type="password" placeholder="Nova senha (mín. 6)" autocomplete="new-password" />
+          <button type="button" id="btnSenha" class="btn btn-sm">TROCAR SENHA</button>
+        </div>
+        <button type="button" id="btnAntigo" class="btn btn-sm">BAIXAR DADOS ANTIGOS DESTE APARELHO</button>
+        <button type="button" id="btnTeste" class="btn btn-sm">🔧 TESTAR PERMISSÕES</button>
+        <pre id="testeSaida" class="field-hint" style="white-space:pre-wrap;user-select:text"></pre>
+        <button type="button" id="btnApagarTudo" class="btn btn-danger btn-sm">⚠ APAGAR TODOS OS DADOS DESTE SISTEMA</button>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button type="button" data-tab="discover" class="nav-btn active" aria-label="Descobrir"><svg viewBox="0 -0.5 13 13" width="26" height="26" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 0h1v1h-1zM6 1h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM2 11h1v1h-1zM10 11h1v1h-1z"/></svg></button>
+      <button type="button" data-tab="matches" class="nav-btn" aria-label="Matches"><svg viewBox="0 -1.0 13 13" width="26" height="26" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM6 10h1v1h-1z"/></svg> <span id="matchesBadge" class="nav-badge hidden">0</span></button>
+      <button type="button" data-tab="mural" class="nav-btn" aria-label="Pombal"><svg viewBox="0 -1.0 13 13" width="26" height="26" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM7 10h1v1h-1z"/></svg></button>
+      <button type="button" data-tab="library" class="nav-btn" aria-label="Biblioteca"><svg viewBox="0 -1.0 13 13" width="26" height="26" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM12 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM12 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM0 6h1v1h-1zM6 6h1v1h-1zM12 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM0 8h1v1h-1zM6 8h1v1h-1zM12 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM6 10h1v1h-1z"/></svg></button>
+      <button type="button" data-tab="settings" class="nav-btn" aria-label="Ajustes"><svg viewBox="0 -1.0 13 13" width="26" height="26" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1z"/></svg></button>
+    </nav>
+  </div>
+
+  <div id="filterModal" class="modal-backdrop hidden">
+    <div class="modal-panel crt-reveal">
+      <div class="modal-header">
+        <div><h3 class="modal-title">FILTROS</h3><p class="modal-sub">Busca global entre sistemas</p></div>
+        <button id="closeFilterModalBtn" type="button" class="btn btn-sm">X</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-section-box">
+          <div class="form-section-title">FAIXA DE IDADE (0 — 100+)</div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--green-bright); font-weight:700;">
+            <span>INTERVALO ATIVO:</span><span id="filterAgeLabel">0 — 100+</span>
+          </div>
+          <div class="field-group"><label for="filterMinAge" class="field-label">Idade Mínima</label><input id="filterMinAge" type="range" min="0" max="100" value="0" /></div>
+          <div class="field-group"><label for="filterMaxAge" class="field-label">Idade Máxima (100 = 100+)</label><input id="filterMaxAge" type="range" min="0" max="100" value="100" /></div>
+        </div>
+        <div class="form-section-box"><div class="form-section-title">GÊNERO</div><div id="filterGenderChips" class="chip-row"></div></div>
+        <div class="form-section-box"><div class="form-section-title">SEXUALIDADE</div><div id="filtroSex" class="chip-row"></div></div>
+        <div class="form-section-box"><div class="form-section-title">GOSTOS</div><div id="filtroGosto" class="chip-row"></div></div>
+        <div class="form-section-box"><div class="form-section-title">INTERESSE</div><div id="filterInterestChips" class="chip-row"></div></div>
+      </div>
+      <div class="modal-footer">
+        <button id="clearFiltersBtn" type="button" class="btn" style="flex:1;">LIMPAR</button>
+        <button id="applyFiltersBtn" type="button" class="btn btn-primary" style="flex:1;">APLICAR</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="infoModal" class="modal-backdrop hidden">
+    <div class="modal-panel crt-reveal">
+      <div class="modal-header">
+        <div><h3 id="infoModalTitle" class="modal-title">DOSSIÊ</h3><p id="infoModalSystem" class="modal-sub">SYS:</p></div>
+        <button id="closeInfoModalBtn" type="button" class="btn btn-sm">X</button>
+      </div>
+      <div id="infoSubtabs" class="subtabs-bar"></div>
+      <div id="infoModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="alterFormModal" class="modal-backdrop hidden">
+    <div class="modal-panel crt-reveal">
+      <div class="modal-header">
+        <div><h3 id="alterFormTitle" class="modal-title">NOVO PERFIL</h3><p class="modal-sub">SUBJECT // FICHA ESPAÇADA</p></div>
+        <button id="closeAlterFormBtn" type="button" class="btn btn-sm">X</button>
+      </div>
+      <div id="formSubtabs" class="subtabs-bar">
+        <button type="button" data-ftab="sobre" class="subtab-btn active">1. SOBRE</button>
+        <button type="button" data-ftab="favs" class="subtab-btn">2. FAVS</button>
+        <button type="button" data-ftab="relacoes" class="subtab-btn">3. RELAÇÕES</button>
+        <button type="button" data-ftab="abo" class="subtab-btn">4. ABO</button>
+        <button type="button" data-ftab="privado" class="subtab-btn">5. PRIVADO/+18</button>
+      </div>
+
+      <form id="alterForm" class="modal-body" novalidate>
+        <input id="editAlterId" type="hidden" />
+        <input id="editAlterStatus" type="hidden" value="published" />
+        <div id="alterFormError" class="alert-error hidden"></div>
+
+        <div id="fpane-sobre" class="form-pane crt-reveal">
+          <div class="form-section-box">
+            <h4 class="form-section-title">FOTOS (MÁX. 2 // SOMENTE URL)</h4>
+            <div class="hidden" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span class="field-hint">Comprimida p/ Firestore (sem Storage pago)</span>
+              <label for="fGalleryInput" class="btn btn-sm">+ GALERIA</label>
+              <input id="fGalleryInput" type="file" accept="image/*" multiple class="hidden" />
+            </div>
+            <div id="formPhotosPreview" class="photos-grid hidden"></div>
+            <div class="field-group"><label for="fPhotoUrl1" class="field-label">URL da foto 1 (opcional)</label><input id="fPhotoUrl1" type="url" placeholder="https://..." /><span class="field-hint" id="fPhotoUrl1Aviso"></span></div>
+            <div class="field-group"><label for="fPhotoUrl2" class="field-label">URL da foto 2 (opcional)</label><input id="fPhotoUrl2" type="url" placeholder="https://..." /><span class="field-hint" id="fPhotoUrl2Aviso"></span></div>
+          </div>
+          <div class="form-section-box">
+            <h4 class="form-section-title">IDENTIDADE BÁSICA</h4>
+            <div class="grid-2">
+              <div class="field-group"><label for="fName" class="field-label">Nome <span class="req">*</span></label><input id="fName" type="text" /></div>
+              <div class="field-group"><label for="fAge" class="field-label">Idade <span class="req">*</span></label><input id="fAge" type="number" min="0" /></div>
+            </div>
+            <div class="field-group"><label for="fNiver" class="field-label">Aniversário (opcional)</label><input id="fNiver" type="date" /></div>
+            <div class="field-group">
+              <label for="fGender" class="field-label">Gênero <span class="req">*</span></label>
+              <select id="fGender"><option value="">Selecione...</option><option value="Homem">Homem</option><option value="Mulher">Mulher</option><option value="Não Binário">Não Binário</option></select>
+            </div>
+            <div class="grid-2">
+              <div class="field-group"><label for="fPronouns" class="field-label">Pronomes</label><input id="fPronouns" type="text" /></div>
+              <div class="field-group"><label for="fSexTipo" class="field-label">Sexualidade <span class="req">*</span></label><select id="fSexTipo"><option value="">Selecione...</option><option>Multi</option><option>Homossexual</option><option>Hetero</option><option>Outro</option></select><input id="fSexuality" type="text" class="hidden" placeholder="Descreva" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field-group"><label for="fAltura" class="field-label">Altura</label><input id="fAltura" type="text" maxlength="12" placeholder="1,70 m" /></div>
+              <div class="field-group"><label for="fEspTipo" class="field-label">Espécie</label><select id="fEspTipo"><option value="">Selecione...</option><option>Humano</option><option>Não humano</option></select><input id="fEspecie" type="text" maxlength="30" class="hidden" placeholder="Elfo, anjo..." /></div>
+            </div>
+            <div class="field-group"><span class="field-label">Línguas que fala ou está aprendendo</span><div id="fLinguas" class="chip-row"></div><input id="fLinguaOutra" type="text" maxlength="60" class="hidden" placeholder="Quais outras?" /></div>
+            <div class="field-group"><span class="field-label">Gostos</span><div id="fGostos" class="chip-row"></div><input id="fGostoOutro" type="text" maxlength="80" placeholder="Outros gostos" /></div>
+            <div class="field-group"><label for="fXeno" class="field-label">Xenogêneros?</label><select id="fXeno"><option>Não</option><option>Sim</option></select><input id="fXenoDesc" type="text" class="hidden" placeholder="Descreva" /></div>
+          </div>
+          <div class="form-section-box">
+            <h4 class="form-section-title">BIO E APARÊNCIA</h4>
+            <div class="field-group"><label for="fBio" class="field-label">Bio</label><textarea id="fBio"></textarea></div>
+            <div class="field-group"><label for="fAppearance" class="field-label">Descrição física</label><textarea id="fAppearance"></textarea></div>
+          </div>
+          <div class="form-section-box">
+            <h4 class="form-section-title">FUNÇÃO E FAMÍLIA NO SISTEMA</h4>
+            <div class="field-group"><label for="fSystemRole" class="field-label">Role no sistema</label><input id="fSystemRole" type="text" /></div>
+            <div class="field-group"><label for="fSymptomHolder" class="field-label">Symptom holder de algo?</label><input id="fSymptomHolder" type="text" /></div>
+            <div class="grid-2">
+              <div class="field-group"><label for="fHasFamily" class="field-label">Tem família?</label><select id="fHasFamily"><option value="Não">Não</option><option value="Sim">Sim</option></select></div>
+              <div class="field-group"><label for="fFamilyNames" class="field-label">Nome da família</label><input id="fFamilyNames" type="text" /></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="fpane-favs" class="form-pane hidden">
+          <div class="form-section-box">
+            <h4 class="form-section-title">PREFERÊNCIAS</h4>
+            <div class="field-group"><label for="fFavColor" class="field-label">Cor favorita</label><div class="color-row"><input id="fFavColor" type="color" value="#93ba94" /><span id="fFavColorHex">#93ba94</span></div></div>
+            <div class="field-group"><label for="fPet" class="field-label">Pet favorito</label><select id="fPet"><option value="Gato">Gato</option><option value="Cão">Cão</option><option value="Aves">Aves</option><option value="Plantas">Plantas</option><option value="Outros">Outros</option></select></div>
+            <div class="field-group"><label for="fSong" class="field-label">Música que te define</label><input id="fSong" type="text" /></div>
+            <div class="field-group"><label for="fSongUrl" class="field-label">Link do Spotify (opcional)</label><input id="fSongUrl" type="url" placeholder="https://open.spotify.com/track/..." /></div>
+          </div>
+          <div class="form-section-box">
+            <h4 class="form-section-title">CONFORTO &amp; LIMITES</h4>
+            <div class="field-group"><label for="fComfort" class="field-label">Coisas que me regulam em crises</label><textarea id="fComfort"></textarea></div>
+            <div class="field-group"><label for="fPetPeeve" class="field-label">Algo que não suportas</label><textarea id="fPetPeeve"></textarea></div>
+            <div class="field-group"><label for="fBoundaries" class="field-label">Limites</label><textarea id="fBoundaries"></textarea></div>
+          </div>
+        </div>
+
+        <div id="fpane-relacoes" class="form-pane hidden">
+          <div class="form-section-box">
+            <h4 class="form-section-title">COMUNICAÇÃO E AFETO</h4>
+            <div class="field-group"><label for="fCommPref" class="field-label">Preferência de conversa</label><select id="fCommPref"><option value="Texto">Texto</option><option value="Áudio">Áudio</option><option value="Chamada">Chamada</option><option value="Depende do dia">Depende do dia</option><option value="Tanto faz">Tanto faz</option></select></div>
+            <div class="field-group"><label for="fLoveLang" class="field-label">Linguagem de afeto</label><select id="fLoveLang"><option>Tempo de qualidade</option><option>Toque físico</option><option>Presentes</option><option>Atos de serviço</option><option>Palavras de afirmação</option></select></div>
+          </div>
+          <div class="form-section-box">
+            <h4 class="form-section-title">RELAÇÕES INSYS</h4>
+            <div class="field-group"><label for="fHasInsys" class="field-label">Possui relações internas?</label><select id="fHasInsys"><option value="Não">Não</option><option value="Sim">Sim</option></select></div>
+            <div class="field-group"><label for="fInsysDesc" class="field-label">Descrição</label><textarea id="fInsysDesc"></textarea></div>
+          </div>
+          <div class="form-section-box">
+            <h4 class="form-section-title">DINÂMICA DE RELAÇÕES</h4>
+            <div class="field-group"><span class="field-label">Mono / N-mono</span><div id="fMonoChips" class="chip-row"></div></div>
+            <div class="field-group"><span class="field-label">Preferência de formato</span><div id="fOpenChips" class="chip-row"></div></div>
+          </div>
+          <div class="form-section-box">
+            <h4 class="form-section-title">INTERESSES <span class="req">*</span></h4>
+            <div class="field-group"><div id="fInterestChips" class="chip-row"></div></div>
+          </div>
+        </div>
+
+        <div id="fpane-abo" class="form-pane hidden">
+          <div class="form-section-box">
+            <h4 class="form-section-title">ABO / OMEGAVERSE</h4>
+            <div class="field-group"><span class="field-label">Role</span><div id="fAboRoleChips" class="chip-row"></div><input id="fAboOutro" type="text" maxlength="40" class="hidden" placeholder="Qual?" /></div>
+            <div class="field-group"><span class="field-label">Possui cio?</span><div id="fAboHeatChips" class="chip-row"></div></div>
+            <div class="field-group"><label for="fAboHomo" class="field-label">Aceita relação entre mesmo role (alfa x alfa...)?</label><select id="fAboHomo"><option value="">Selecione...</option><option>Sim</option><option>Não</option><option>Depende</option></select></div>
+          </div>
+        </div>
+
+        <div id="fpane-privado" class="form-pane hidden">
+          <div class="form-section-box">
+            <h4 class="form-section-title">PRIVACIDADE</h4>
+            <div class="toggle-box">
+              <div><label class="field-label" for="fPrivatePublic">Mostrar aba Privado / +18 em público?</label></div>
+              <input id="fPrivatePublic" type="checkbox" />
+            </div>
+          </div>
+          <div class="form-section-box">
+            <h4 class="form-section-title">🕊️⚰️</h4>
+            <div class="field-group"><div id="fPeaceCoffinChips" class="chip-row"></div></div>
+          </div>
+          <div id="privSectionBox" class="form-section-box">
+            <h4 class="form-section-title">DADOS PRIVADOS PÓS-MATCH (+18)</h4>
+            <div class="field-group">
+              <label class="field-label" for="fPrivAvisos">Avisos importantes</label>
+              <textarea id="fPrivAvisos" rows="2" maxlength="1200" placeholder="Informações que só devem aparecer após um match mútuo..."></textarea>
+            </div>
+            <div class="field-group">
+              <span class="field-label">Adepto de</span>
+              <div id="fPrivAdeptos" class="chip-row">
+                <button type="button" class="chip" data-adepto="Roleplay">Roleplay</button>
+                <button type="button" class="chip" data-adepto="Dark kinks">Dark kinks</button>
+                <button type="button" class="chip" data-adepto="Weird kinks">Weird kinks</button>
+              </div>
+              <input id="fPrivAdeptoOutro" type="text" maxlength="120" placeholder="Outro (opcional)" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="fPrivatePhoto">Foto privada (URL)</label>
+              <input id="fPrivatePhoto" type="url" maxlength="1500" placeholder="https://..." />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="fPrivSafewordOn">Deseja combinar uma palavra de segurança?</label>
+              <select id="fPrivSafewordOn">
+                <option value="nao">Não</option>
+                <option value="sim">Sim</option>
+              </select>
+              <input id="fPrivSafeword" type="text" class="hidden" maxlength="120" placeholder="Palavra ou frase de segurança" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="fPrivLimites">Limites rápidos / tempo de pausa</label>
+              <input id="fPrivLimites" type="text" maxlength="600" placeholder="Ex.: combinar uma pausa se demorar a responder..." />
+            </div>
+            <p class="field-hint">Esses dados ficam em um documento separado e só podem ser lidos pelo dono ou por um match mútuo entre adultos.</p>
+          </div>
+          <div class="form-section-box">
+            <h4 class="form-section-title">DINÂMICA +18</h4>
+            <div class="field-group"><span class="field-label">Top / Bottom / Flex</span><div id="fPositionChips" class="chip-row"></div></div>
+            <div class="field-group"><span class="field-label">Vanilla / BDSM</span><div id="fVanillaChips" class="chip-row"></div></div>
+            <div id="bdsmSubGroup" class="field-group hidden"><span class="field-label">Preferência BDSM</span><div id="fBdsmRoleChips" class="chip-row"></div><input id="fBdsmOutro" type="text" maxlength="40" class="hidden" placeholder="Qual?" /></div>
+            <div class="field-group"><label for="fDinTexto" class="field-label">Dinâmicas de relacionamento que prefere</label><textarea id="fDinTexto" maxlength="300"></textarea></div>
+            <div class="field-group"><label for="fFetiches" class="field-label">Fetiches</label><textarea id="fFetiches" maxlength="300"></textarea></div>
+            <div class="field-group"><label for="fAfterSim" class="field-label">Aftercare</label><select id="fAfterSim"><option>Não</option><option>Sim</option></select><textarea id="fAftercare"></textarea></div>
+          </div>
+        </div>
+      </form>
+
+      <div class="modal-footer">
+        <button id="cancelAlterFormBtn" type="button" class="btn">CANCELAR</button>
+        <button id="saveDraftAlterBtn" type="button" class="btn">RASCUNHO</button>
+        <button id="submitAlterFormBtn" type="submit" form="alterForm" class="btn btn-primary">PUBLICAR</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="matchModal" class="modal-backdrop hidden">
+    <div class="modal-panel crt-reveal" style="max-width:340px;">
+      <div class="window-titlebar"><span>⛧ CONEXÃO MÚTUA</span></div>
+      <div style="padding:24px 18px; text-align:center; display:flex; flex-direction:column; gap:14px;">
+        <div style="font-family:var(--font-pixel); font-size:38px; color:var(--green-bright);" class="crt-glow">MATCH!</div>
+        <div id="matchModalText" style="font-size:12px;"></div>
+        <button id="matchOpenChatBtn" type="button" class="btn btn-primary">ABRIR CHAT</button>
+        <button id="closeMatchModalBtn" type="button" class="btn">CONTINUAR</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="chatModal" class="modal-backdrop hidden">
+    <div class="modal-panel chat-panel crt-reveal">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <div id="chatHeaderAvatar" class="item-avatar" style="width:36px; height:36px; font-size:20px;"></div>
+          <div style="min-width:0;">
+            <h3 id="chatHeaderName" class="modal-title" style="font-size:20px;">CHAT</h3>
+            <p id="chatHeaderSystem" class="modal-sub">SYS:</p>
+          </div>
+        </div>
+        <button id="btnDesfazer" type="button" class="btn btn-danger btn-sm" style="margin-left:auto">DESFAZER</button>
+        <button id="closeChatModalBtn" type="button" class="btn btn-sm">X</button>
+      </div>
+      <div class="humor-bar"><span id="humorOutro"></span></div>
+      <div class="humor-bar"><span>Mensagens somem em 5 dias</span><button type="button" id="btnLimpar" class="btn btn-danger btn-sm">APAGAR MENSAGENS</button></div>
+      <div id="recadoOutro" class="digitando hidden"></div>
+      <div id="chatMessagesContainer" class="chat-messages"></div>
+      <form id="chatForm" class="chat-form">
+        <textarea id="chatMessageInput" rows="2" maxlength="500" placeholder="Digite sua mensagem..."></textarea>
+        <button type="submit" class="btn btn-primary btn-sm">ENVIAR</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/audio.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/mural.js"></script>
+  <script src="js/quiz-fundo.js"></script>
+  <script src="js/games/arcade.js"></script>
+  <script src="js/limpeza.js"></script>
+  <script src="js/contadores.js"></script>
+  <script src="js/diagnostico.js"></script>
+  <script src="js/links-foto.js"></script>
+  <script src="js/perfil-quiz.js"></script>
+  <script src="js/rankings.js"></script>
+</body>
+</html>
