@@ -3,8 +3,7 @@
 
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const eu = () => (firebase.apps.length ? firebase.auth().currentUser?.uid : null);
-  const db = () => firebase.firestore();
+  const eu = () => window.CEL_CLOUD?.uid?.() || null;
   const SUPER_WEIGHT = 3;
   const NOMES_JOGOS = { tetris: 'Tetris', minado: 'Campo Minado', damas: 'Damas' };
   const EMOJIS_FALLBACK = ['🌙', '⭐', '🔥', '🌊', '🔮', '🗝', '💎', '🪐'];
@@ -119,9 +118,7 @@
     }
   }
 
-  function pararListeners() {
-    [unsubPlacar, unsubFama, unsubEmojis].forEach((fn) => { try { fn?.(); } catch {} });
-    unsubPlacar = unsubFama = unsubEmojis = null;
+    function pararListeners() {
     placares = []; famaDocs = []; cacheEmojis = {}; ultimaAssinatura = '';
   }
 
@@ -129,9 +126,7 @@
     const uid = eu();
     if (!uid) { if (ultimoUid !== null) { ultimoUid = null; pararListeners(); } return; }
     if (ultimoUid !== uid) { ultimoUid = uid; pararListeners(); }
-    if (!unsubEmojis) unsubEmojis = db().doc('mural/emojis').onSnapshot((d) => { cacheEmojis = d.data()?.de || {}; desenhar(); }, () => { unsubEmojis = null; });
-    if (!unsubPlacar) unsubPlacar = db().collection('placar').onSnapshot((s) => { placares = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); }, () => { unsubPlacar = null; });
-    if (!unsubFama) unsubFama = db().collection('fama').onSnapshot((s) => { famaDocs = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); }, () => { unsubFama = null; });
+    desenhar();
   }
 
   window.CEL_RANKINGS = { start: iniciar, refresh: () => desenhar(true), stop: pararListeners };

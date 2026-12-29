@@ -3,21 +3,25 @@
 
   const SUPER_LIMIT = 5;
   const $ = (id) => document.getElementById(id);
-  const eu = () => (firebase.apps.length ? firebase.auth().currentUser?.uid : null);
-  const db = () => firebase.firestore();
+  const sb = () => window.SUPA || window.CEL_CLOUD?.sb || null;
+  const eu = () => window.CEL_CLOUD?.uid?.() || null;
   const D = () => window.CEL?.data;
   const S = () => window.CEL?.state;
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const ehLike = (v) => v === 'like' || v === 'super';
 
-  let unsubPosts = null, unsubJogos = null, unsubPartidas = null, unsubFama = null;
-  let totalPostsAtivos = 0, totalSuperlikesGlobal = 0, totalPartidas = 0;
+  let realtimeSub = null;
+  let carregandoPosts = false;
+  let postsCache = [];
   let totalComentariosExternos = null, ultimoUid = null, ultimaAssinatura = '';
 
   function pararListeners() {
-    [unsubPosts, unsubJogos, unsubPartidas, unsubFama].forEach((fn) => { try { fn?.(); } catch {} });
-    unsubPosts = unsubJogos = unsubPartidas = unsubFama = null;
-    totalPostsAtivos = totalSuperlikesGlobal = totalPartidas = 0;
+    const client = sb();
+    if (realtimeSub && client) {
+      try { client.removeChannel(realtimeSub); } catch {}
+    }
+    realtimeSub = null;
+    postsCache = [];
     totalComentariosExternos = null;
     ultimaAssinatura = '';
   }
@@ -34,19 +38,29 @@
   }
 
   const calcularLikesDados = (id) => Object.values(D()?.swipes?.[id] || {}).filter((v) => v === 'like').length;
+  const calcularDeslikesDados = (id) => Object.values(D()?.swipes?.[id] || {}).filter((v) => v === 'pass').length;
   const calcularSuperUsados = (id) => Object.values(D()?.swipes?.[id] || {}).filter((v) => v === 'super').length;
   const calcularSuperRestantes = (id) => Math.max(0, SUPER_LIMIT - calcularSuperUsados(id));
 
-  function calcularComentarios() {
-    if (typeof totalComentariosExternos === 'number') return Math.max(0, num(totalComentariosExternos));
-    const posts = D()?.posts;
-    if (!Array.isArray(posts)) return 0;
-    return posts.reduce((acc, p) => {
-      if (Array.isArray(p?.commentsThread)) return acc + p.commentsThread.length;
-      const c = p?.comments ?? p?.comentarios;
-      if (Array.isArray(c)) return acc + c.length;
-      if (c && typeof c === 'object') return acc + Object.values(c).reduce((s, v) => s + (Array.isArray(v) ? v.length : v ? 1 : 0), 0);
-      return acc + num(p?.commentsCount ?? p?.comentariosCount);
+  function calcularPostsDoAlter(frontId) {
+    const agora = Date.now();
+    return postsCache.filter((p) => {
+      const ativo = num(p.ts) + (num(p.dur) || 0.5) * 3600000 > agora;
+      return ativo && (p.alter === frontId || p.alter_id === frontId);
+    }).length;
+  }
+
+  function calcularComentarios(frontId) {
+    if (!frontId) return 0;
+    const agora = Date.now();
+    return postsCache.reduce((acc, p) => {
+      if (num(p.ts) + (num(p.dur) || 0.5) * 3600000 <= agora) return acc;
+      let total = 0;
+      const thread = Array.isArray(p?.commentsThread) ? p.commentsThread : (Array.isArray(p?.comments_thread) ? p.comments_thread : null);
+      if (thread) {
+        total += thread.filter((c) => c?.alterId === frontId).length;
+      }
+      return acc + total;
     }, 0);
   }
 
@@ -57,60 +71,71 @@
     if (ativo && box.contains(ativo) && (ativo.tagName === 'INPUT' || ativo.tagName === 'TEXTAREA')) return;
 
     const frontId = state.frontingId;
-    const m = calcularMatches(frontId), l = calcularLikesDados(frontId), sr = calcularSuperRestantes(frontId);
-    const c = calcularComentarios();
+    const pCount = calcularPostsDoAlter(frontId);
+    const m = calcularMatches(frontId);
+    const l = calcularLikesDados(frontId);
+    const dl = calcularDeslikesDados(frontId);
+    const sr = calcularSuperRestantes(frontId);
+    const c = calcularComentarios(frontId);
     const r = (D()?.alters || []).filter((a) => a.system === state.loggedSystem && a.status === 'draft').length;
 
-    const sig = `${frontId}|${totalPostsAtivos}|${m}|${l}|${sr}|${totalSuperlikesGlobal}|${totalPartidas}|${c}|${r}`;
+    const sig = `${frontId}|${pCount}|${m}|${l}|${dl}|${sr}|${c}|${r}`;
     if (sig === ultimaAssinatura) return;
     ultimaAssinatura = sig;
 
     const partes = [
-      `<span>POSTS: <b>${num(totalPostsAtivos)}</b></span>`,
       `<span>MATCHES: <b>${num(m)}</b></span>`,
       `<span>LIKES: <b>${num(l)}</b></span>`,
+      `<span>DESLIKES: <b>${num(dl)}</b></span>`,
       `<span>SUPER REST.: <b>${num(sr)}/${SUPER_LIMIT}</b></span>`,
-      `<span>PARTIDAS: <b>${num(totalPartidas)}</b></span>`,
+      `<span>POSTS: <b>${num(pCount)}</b></span>`,
       `<span>COMENTÁRIOS: <b>${num(c)}</b></span>`
     ];
     if (r > 0) partes.push(`<span>RASCUNHOS: <b>${num(r)}</b></span>`);
     box.innerHTML = partes.join(' • ');
   }
 
+  async function carregarPosts() {
+    const client = sb();
+    const uid = eu();
+    if (!client || !uid || carregandoPosts) return;
+    carregandoPosts = true;
+    try {
+      const { data: rows, error } = await client
+        .from('posts')
+        .select('id, alter_id, dur, ts, comments_thread')
+        .order('ts', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      postsCache = (rows || []).map((row) => ({
+        id: row.id,
+        alter: row.alter_id,
+        dur: Number(row.dur) || 0.5,
+        ts: Number(row.ts) || 0,
+        commentsThread: Array.isArray(row.comments_thread) ? row.comments_thread : []
+      }));
+      renderContadores();
+    } catch (e) {
+      console.warn('[CONTADORES] Erro ao carregar posts:', e?.message || e);
+    } finally {
+      carregandoPosts = false;
+    }
+  }
+
   function iniciarListeners() {
     const uid = eu();
-    if (!uid) { if (ultimoUid !== null) { ultimoUid = null; pararListeners(); } return; }
+    const client = sb();
+    if (!uid || !client) { if (ultimoUid !== null) { ultimoUid = null; pararListeners(); } return; }
     if (ultimoUid !== uid) { ultimoUid = uid; pararListeners(); }
 
-    if (!unsubPosts) {
-      unsubPosts = db().collection('posts').limit(100).onSnapshot((snap) => {
-        const agora = Date.now();
-        totalPostsAtivos = snap.docs.filter((d) => { const p = d.data() || {}; return num(p.ts) + (num(p.dur) || 12) * 3600000 > agora; }).length;
-        renderContadores();
-      }, () => { unsubPosts = null; });
-    }
-    if (!unsubFama) {
-      unsubFama = db().collection('fama').limit(200).onSnapshot((snap) => {
-        let soma = 0;
-        snap.forEach((doc) => {
-          const d = doc.data() || {};
-          soma += d.de && typeof d.de === 'object' ? Object.values(d.de).filter((v) => v === 'supers').length : num(d.supers ?? d.superLikes);
-        });
-        totalSuperlikesGlobal = soma;
-        renderContadores();
-      }, () => { unsubFama = null; });
-    }
-    if (!unsubPartidas) {
-      unsubPartidas = db().collection('partidas').where('uids', 'array-contains', uid).limit(100).onSnapshot(
-        (snap) => { totalPartidas = snap.size; renderContadores(); },
-        () => { unsubPartidas = null; }
-      );
-    }
-    if (!unsubJogos) {
-      unsubJogos = db().collection('jogos').where('uids', 'array-contains', uid).limit(100).onSnapshot(
-        (snap) => { if (!unsubPartidas) { totalPartidas = snap.size; renderContadores(); } },
-        () => { unsubJogos = null; }
-      );
+    if (!realtimeSub) {
+      carregarPosts();
+      realtimeSub = client
+        .channel('contadores-posts-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => {
+          carregarPosts();
+        })
+        .subscribe();
     }
   }
 
@@ -132,5 +157,5 @@
     if (!eu()) { if (ultimoUid !== null) { ultimoUid = null; pararListeners(); } return; }
     iniciarListeners();
     renderContadores();
-  }, 2500);
+  }, 10000);
 })();

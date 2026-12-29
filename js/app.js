@@ -1,16 +1,6 @@
 (function () {
   'use strict';
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyDHy2gArK7ERj8XZwTaCG_YaT5fsBkWYPo",
-    authDomain: "celestials-ae802.firebaseapp.com",
-    projectId: "celestials-ae802",
-    storageBucket: "celestials-ae802.firebasestorage.app",
-    messagingSenderId: "962092612448",
-    appId: "1:962092612448:web:7787c74bfdda78c5f53c05",
-    measurementId: "G-DBDDQB9TL1"
-  };
-
   const GENDERS = ['Homem', 'Mulher', 'Não Binário'];
   const INTERESTS = ['Amizade', 'Família', 'Namoro', 'Algo casual', 'Ficante fixo', 'Só sexo', 'Qualquer um'];
   const MONO_OPTS = ['Mono', 'N-mono'];
@@ -125,10 +115,9 @@
 
   function abrir(sys) {
     state.loggedSystem = sys;
-    const uid = firebase.auth().currentUser?.uid;
-    if (uid) firebase.firestore().doc('limites/' + uid).get().then((d) => { superes = d.data()?.porPerfil || {}; }).catch(() => {});
-    aplicarTema(lerTema());
-    if ($('syncStatusText')) $('syncStatusText').textContent = 'FIRESTORE';
+      const uid = window.CEL_CLOUD?.uid?.();
+    if (uid && window.SUPA) window.SUPA.from('limites').select('por_perfil').eq('owner_uid', uid).maybeSingle().then(({ data }) => { superes = data?.por_perfil || {}; }).catch(() => {});
+    if ($('syncStatusText')) $('syncStatusText').textContent = 'SUPABASE';
     $('loginError')?.classList.add('hidden');
     $('loginScreen')?.classList.add('hidden');
     $('appShell')?.classList.remove('hidden');
@@ -152,7 +141,7 @@
       UI.toast('SALVANDO ANTES DE SAIR...');
       const ok = await Promise.race([Nuvem.pendente().then(() => true), new Promise((r) => setTimeout(() => r(false), 8000))]);
       if (ok || confirm('Ainda há dados não salvos. Sair mesmo assim?')) {
-        await firebase.auth().signOut?.();
+        await Nuvem.sair?.();
         location.reload();
       }
     });
@@ -223,7 +212,7 @@
     const area = document.querySelector('.main-content');
     if (area) { area.classList.remove('glitch'); void area.offsetWidth; area.classList.add('glitch'); }
     if (tab === 'settings') {
-      if ($('contaEmail')) $('contaEmail').textContent = firebase.auth().currentUser?.email || '';
+      if ($('contaEmail')) $('contaEmail').textContent = window.CEL_CLOUD?.getSavedEmail?.() || '';
       renderThemes();
       window.renderSkinUI?.();
     }
@@ -301,7 +290,7 @@
     $('cardVerInfoBtn').onclick = () => openInfoModal(a.id);
   }
 
-  function doSwipe(action) {
+  async function doSwipe(action) {
     const q = getDeckQueue();
     if (!q.length || !state.frontingId) return;
     const target = q[0];
@@ -310,22 +299,29 @@
       const usados = (superes[eu] || []).filter((t) => t > Date.now() - 48 * 3600000);
       if (usados.length >= max) return UI.toast(`Só ${max} super likes a cada 2 dias.`);
       superes[eu] = [...usados, Date.now()];
-      firebase.firestore().doc('limites/' + firebase.auth().currentUser.uid).set({ porPerfil: { [eu]: superes[eu] } }, { merge: true }).catch(() => {});
+      if (window.SUPA && window.CEL_CLOUD?.uid?.()) {
+        const { error } = await window.SUPA.from('limites').upsert({ owner_uid: window.CEL_CLOUD.uid(), por_perfil: superes }, { onConflict: 'owner_uid' });
+        if (error) { UI.toast('NÃO FOI POSSÍVEL SALVAR O LIMITE.'); return; }
+      }
       UI.toast('SUPER LIKE! Restam ' + (max - superes[eu].length));
     }
     if (action !== 'pass') {
       const de = state.frontingId;
-      firebase.firestore().doc('fama/' + target.id).set({ autor: de, de: { [de]: action === 'super' ? 'supers' : 'likes' } }, { merge: true }).catch(() => {});
       window.registrar?.((w) => { w.dados[target.id] = { t: Date.now(), s: action === 'super' }; });
     }
     if (!data.swipes[state.frontingId]) data.swipes[state.frontingId] = {};
-    data.swipes[state.frontingId][target.id] = action === 'pass' ? 'pass' : 'like';
-    firebase.firestore().doc('swipes/' + state.frontingId + '__' + target.id).set({
-      de: state.frontingId, para: target.id, acao: action === 'pass' ? 'pass' : 'like',
-      fromUid: firebase.auth().currentUser.uid, toUid: target.ownerUid
-    }).catch((e) => UI.toast('NÃO SALVOU: ' + (e.code || 'erro')));
-    Storage.save(data);
-    const isMatch = action !== 'pass' && data.swipes[target.id]?.[state.frontingId] === 'like';
+    data.swipes[state.frontingId][target.id] = action === 'pass' ? 'pass' : (action === 'super' ? 'super' : 'like');
+      if (window.SUPA) {
+        const { error } = await window.SUPA.from('swipes').upsert({
+          de: String(state.frontingId), para: String(target.id),
+          acao: action === 'pass' ? 'pass' : (action === 'super' ? 'super' : 'like'),
+          from_uid: window.CEL_CLOUD.uid(),
+          to_uid: window.CEL_CLOUD?.isUuid?.(target.ownerUid) ? target.ownerUid : null
+        }, { onConflict: 'de,para' });
+        if (error) { UI.toast('NÃO SALVOU: ' + error.message); return; }
+      }
+    try { await Storage.save(data); } catch (err) { UI.toast('NÃO SALVOU: ' + (err?.message || 'erro')); return; }
+    const isMatch = action !== 'pass' && ['like', 'super'].includes(data.swipes[target.id]?.[state.frontingId]);
     state.photoIdx = 0;
     renderAll();
     if (isMatch) {
@@ -437,17 +433,18 @@
       };
     }
     if ($('chatForm')) {
-      $('chatForm').onsubmit = (e) => {
+      $('chatForm').onsubmit = async (e) => {
         e.preventDefault();
         const text = $('chatMessageInput').value.trim();
         if (!text || !state.activeChatPeerId || !state.frontingId) return;
         const k = chatKey(state.frontingId, state.activeChatPeerId);
-        (data.chats[k] = data.chats[k] || []).push({ senderId: state.frontingId, text, ts: Date.now() });
-        window.registrar?.((w) => { w.msgs++; w.para[state.activeChatPeerId] = (w.para[state.activeChatPeerId] || 0) + 1; });
-        Storage.save(data);
-        $('chatMessageInput').value = '';
-        renderChatMessages();
-        renderMatches();
+        try {
+          await window.CEL_CLOUD.sendMessage(k, state.frontingId, text);
+          window.registrar?.((w) => { w.msgs++; w.para[state.activeChatPeerId] = (w.para[state.activeChatPeerId] || 0) + 1; });
+          $('chatMessageInput').value = '';
+          renderChatMessages();
+          renderMatches();
+        } catch (err) { console.warn('[SUPA] Mensagem:', err); UI.toast('MSG NÃO SALVOU'); }
       };
     }
   }
@@ -471,7 +468,7 @@
   function renderInfoModal() {
     const a = getAlter(state.activeInfoId);
     if (!a) return;
-    const uid = firebase.auth().currentUser?.uid, isOwner = a.ownerUid === uid || a.system === state.loggedSystem, me = getAlter(state.frontingId);
+    const uid = window.CEL_CLOUD?.uid?.(), isOwner = a.ownerUid === uid || a.system === state.loggedSystem, me = getAlter(state.frontingId);
     const isMatch = !!me && !window.ehMenor?.(me) && !window.ehMenor?.(a) && data.swipes?.[me.id]?.[a.id] === 'like' && data.swipes?.[a.id]?.[me.id] === 'like';
     const canSeePrivate = isOwner || !!a.privatePublic || isMatch;
     const tabs = [{ id: 'sobre', label: '1. SOBRE' }, { id: 'favs', label: '2. FAVS' }, { id: 'relacoes', label: '3. RELAÇÕES' }, { id: 'abo', label: '4. ABO' }];
@@ -728,7 +725,7 @@
     }
   }
 
-  Nuvem.iniciar(firebaseConfig, data, () => {
+  Nuvem.iniciar(null, data, () => {
     if (!state.loggedSystem) return;
     renderAll();
     if (!$('chatModal')?.classList.contains('hidden')) renderChatMessages();
@@ -736,15 +733,19 @@
 
   async function mudarConta(acao, ok) {
     try {
-      const user = firebase.auth().currentUser;
-      await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, $('senhaAtual').value));
+      const { data: sessionData, error: sessionError } = await window.SUPA.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData?.session?.user;
+      if (!user?.email) throw new Error('Sessão inválida.');
+      const { error: authError } = await window.SUPA.auth.signInWithPassword({ email: user.email, password: $('senhaAtual').value });
+      if (authError) throw authError;
       await acao(user);
       $('senhaAtual').value = '';
       UI.toast(ok);
-    } catch { UI.toast('Falhou. Confira a senha atual e os campos.'); }
+    } catch (err) { console.warn('[SUPA] Atualização da conta:', err); UI.toast('Falhou. Confira a senha atual e os campos.'); }
   }
-  if ($('btnSenha')) $('btnSenha').onclick = () => mudarConta(async (u) => { await u.updatePassword($('novaSenha').value); $('novaSenha').value = ''; }, 'SENHA ALTERADA');
-  if ($('btnEmail')) $('btnEmail').onclick = () => mudarConta((u) => u.verifyBeforeUpdateEmail($('novoEmail').value.trim()), 'CONFIRME PELO LINK NO NOVO E-MAIL');
+  if ($('btnSenha')) $('btnSenha').onclick = () => mudarConta(async () => { const { error } = await window.SUPA.auth.updateUser({ password: $('novaSenha').value }); if (error) throw error; $('novaSenha').value = ''; }, 'SENHA ALTERADA');
+  if ($('btnEmail')) $('btnEmail').onclick = () => mudarConta(async () => { const { error } = await window.SUPA.auth.updateUser({ email: $('novoEmail').value.trim() }); if (error) throw error; }, 'CONFIRME PELO LINK NO NOVO E-MAIL');
   if ($('btnAntigo')) {
     $('btnAntigo').onclick = () => {
       const raw = localStorage.getItem('celestials_crt_v2');
@@ -781,13 +782,22 @@
         const parsed = JSON.parse(await file.text());
         if (!parsed || !Array.isArray(parsed.alters)) throw new Error('JSON inválido: falta "alters".');
         data.pins = parsed.pins && typeof parsed.pins === 'object' ? parsed.pins : data.pins;
-        data.alters = parsed.alters;
-        data.swipes = parsed.swipes && typeof parsed.swipes === 'object' ? parsed.swipes : {};
+        const uid = window.CEL_CLOUD?.uid?.();
+        if (!uid) throw new Error('Entre na conta antes de importar.');
+        data.alters = parsed.alters.filter(a => a && a.id != null).map(a => ({ ...a, id: String(a.id), ownerUid: uid }));
+        data.swipes = {};
+        Object.entries(parsed.swipes && typeof parsed.swipes === 'object' ? parsed.swipes : {}).forEach(([de, targets]) => {
+          if (!targets || typeof targets !== 'object') return;
+          data.swipes[String(de)] = {};
+          Object.entries(targets).forEach(([para, acao]) => { if (['like','pass','super'].includes(acao)) data.swipes[String(de)][String(para)] = acao; });
+        });
         data.chats = parsed.chats && typeof parsed.chats === 'object' ? parsed.chats : {};
         const mine = getMyAlters();
-        state.frontingId = mine.length ? mine[0].id : null;
-        reembaralharDeck(); Storage.save(data); renderAll();
-        setBackupStatus('Backup importado e sincronizado.'); UI.toast('BACKUP IMPORTADO');
+        state.frontingId = mine.length ? mine[0].id : (data.alters[0]?.id || null);
+        reembaralharDeck();
+        await window.Nuvem.importarLegado(data);
+        renderAll();
+        setBackupStatus('JSON legado importado e enviado ao Supabase.'); UI.toast('BACKUP IMPORTADO');
       } catch (err) { setBackupStatus(`Erro: ${err.message}`); UI.toast('JSON INVÁLIDO'); }
       finally { inputImportJson.value = ''; }
     };

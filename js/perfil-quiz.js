@@ -2,7 +2,17 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const ADEPTOS_VALIDOS = ['Roleplay', 'Dark kinks', 'Weird kinks'];
+    const ADEPTOS_VALIDOS = [
+    'Roleplay', 'Dark kinks', 'Weird kinks',
+    'Bondage / Shibari', 'Dominação e submissão (D/s)', 'Sadismo e masoquismo',
+    'Impact play', 'Humilhação', 'Elogios', 'Edging / Negação de orgasmo',
+    'Pet play', 'Daddy/Mommy kink', 'Inversão de papéis',
+    'Privação sensorial', 'Temperature play', 'Dirty talk', 'Claustrofilia',
+    'Exibicionismo', 'Voyeurismo', 'Mirror play', 'Cuckolding / Hotwifing / Candaulismo',
+    'Fetiche por pés', 'Roupas e materiais', 'Body worship', 'Estigmatofilia',
+    'Lactofilia', 'Mecanofilia', 'CNC', 'NC', 'ageplay', 'DDLG'
+  ];
+  
   const INTERESSES_MENORES = ['Amizade', 'Família'];
   const INTERESSES_COMPLETOS = ['Amizade', 'Família', 'Relação platônica', 'QPR', 'Alterous', 'Namoro', 'Algo casual', 'Sexual'];
 
@@ -62,7 +72,8 @@
       ['fPrivAdeptos', 'De quais dinâmicas privadas você é adepto?', 1, 1],
       ['fPrivatePhoto', 'Quer adicionar uma foto privada (URL)?', 1, 1],
       ['fPrivSafewordOn', 'Deseja combinar uma palavra de segurança?', 1, 1],
-      ['fPrivLimites', 'Quais os seus limites rápidos ou tempo de pausa?', 1, 1]
+      ['fPrivLimites', 'AFAB, AMAB ou outro?', 1, 1]
+
     ];
 
     const grupo = (id) => $(id)?.closest('.field-group') || $(id)?.closest('.toggle-box');
@@ -204,7 +215,8 @@
         if (submissaoEmAndamento || window.CEL?.state?.savingAlter) return;
         submissaoEmAndamento = true;
         const btn = $('submitAlterFormBtn');
-        if (btn) { btn.disabled = true; btn.click(); }
+        if (btn) { btn.click(); }
+
         setTimeout(() => { submissaoEmAndamento = false; if (btn && !window.CEL?.state?.savingAlter) btn.disabled = false; }, 1200);
         return;
       }

@@ -3,8 +3,8 @@
 
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const eu = () => (window.firebase?.apps?.length ? firebase.auth().currentUser?.uid || null : null);
-  const db = () => firebase.firestore();
+  const eu = () => window.CEL_CLOUD?.uid?.() || null;
+  const sb = () => window.SUPA || window.CEL_CLOUD?.sb || null;
   const alter = (id) => window.CEL?.data?.alters?.find((a) => a.id === id) || null;
   const frente = () => window.CEL?.state?.frontingId || null;
   const ehMenorSafe = (a) => (typeof window.ehMenor === 'function' ? window.ehMenor(a) : Number(a?.age) < 18);
@@ -37,7 +37,7 @@
   const lerFundo = () => { try { return localStorage.getItem(FUNDO_KEY) || 'estrelas'; } catch { return 'estrelas'; } };
   const pararFundo = () => { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } };
 
-  function iniciarFundo(modo) {
+    function iniciarFundo(modo) {
     pararFundo();
     const canvas = $('crt-bg-canvas');
     if (!canvas) return;
@@ -48,20 +48,58 @@
     resize();
     if (!resizeBound) { resizeBound = true; window.addEventListener('resize', resize, { passive: true }); }
     if (modo === 'nenhum') return ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const KAOMOJIS = ['(=^･ω･^=)', '(=①ω①=)', '(^・x・^)', '(=^-ω-^=)', '(=^･^=)', 'ฅ^•ﻌ•^ฅ', '(=｀ω´=)'];
+    const CORACOES = ['♥', '♡', '★', '☆', '✧', '✦', '⋆', '˚'];
+    const CODIGOS = '01アイウエオカキクケコサシスセソ<>/{}[]#$%*+=⛧';
+
     const cols = Math.max(12, Math.floor(canvas.width / 18));
     const drops = Array.from({ length: cols }, () => Math.random() * 40);
     const stars = Array.from({ length: 55 }, () => ({ x: Math.random(), y: Math.random(), p: Math.random() * 6.28 }));
+    const gatos = Array.from({ length: 14 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vy: 0.25 + Math.random() * 0.45,
+      fase: Math.random() * Math.PI * 2,
+      txt: KAOMOJIS[Math.floor(Math.random() * KAOMOJIS.length)]
+    }));
+    const simbolos = Array.from({ length: 28 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vy: 0.35 + Math.random() * 0.65,
+      fase: Math.random() * Math.PI * 2,
+      size: 12 + Math.floor(Math.random() * 10),
+      txt: CORACOES[Math.floor(Math.random() * CORACOES.length)]
+    }));
+
     const tick = (t) => {
       if ((document.documentElement.dataset.skin || 'crt') !== 'crt') return pararFundo();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const cor = getComputedStyle(document.documentElement).getPropertyValue('--green-main').trim() || '#93ba94';
       ctx.fillStyle = cor; ctx.strokeStyle = cor;
       if (modo === 'chuva') {
-        ctx.globalAlpha = 0.22; ctx.font = '13px Space Mono, monospace';
+        ctx.globalAlpha = 0.28; ctx.font = '13px Space Mono, monospace';
         for (let i = 0; i < cols; i++) {
-          ctx.fillText(String.fromCharCode(0x30a0 + ((i * 17 + Math.floor(t * 0.012)) % 68)), i * 18, drops[i] * 16);
+          const ch = CODIGOS[(i * 7 + Math.floor(t * 0.015 + drops[i])) % CODIGOS.length];
+          ctx.fillText(ch, i * 18, drops[i] * 16);
           drops[i] += 0.35; if (drops[i] * 16 > canvas.height) drops[i] = 0;
         }
+      } else if (modo === 'kaomoji') {
+        ctx.font = '14px Space Mono, monospace';
+        gatos.forEach((g) => {
+          g.y -= g.vy;
+          if (g.y < -24) { g.y = canvas.height + 24; g.x = Math.random() * canvas.width; g.txt = KAOMOJIS[Math.floor(Math.random() * KAOMOJIS.length)]; }
+          ctx.globalAlpha = 0.24 + 0.14 * Math.sin(t * 0.002 + g.fase);
+          ctx.fillText(g.txt, g.x + Math.sin(t * 0.001 + g.fase) * 12, g.y);
+        });
+      } else if (modo === 'coracoes') {
+        simbolos.forEach((s) => {
+          s.y -= s.vy;
+          if (s.y < -24) { s.y = canvas.height + 24; s.x = Math.random() * canvas.width; s.txt = CORACOES[Math.floor(Math.random() * CORACOES.length)]; }
+          ctx.font = `${s.size}px Space Mono, monospace`;
+          ctx.globalAlpha = 0.22 + 0.2 * (0.5 + 0.5 * Math.sin(t * 0.003 + s.fase));
+          ctx.fillText(s.txt, s.x + Math.sin(t * 0.0015 + s.fase) * 10, s.y);
+        });
       } else if (modo === 'estrelas') {
         stars.forEach((s) => { ctx.globalAlpha = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(t * 0.002 + s.p)); ctx.fillRect(s.x * canvas.width, s.y * canvas.height, 2, 2); });
       } else if (modo === 'grade') {
@@ -74,7 +112,6 @@
     };
     rafId = requestAnimationFrame(tick);
   }
-
   $('fundoSel')?.addEventListener('change', (e) => {
     try { localStorage.setItem(FUNDO_KEY, e.target.value); } catch {}
     iniciarFundo(e.target.value);
@@ -104,7 +141,7 @@
         const k = `${j.id}/${id}`;
         if (pedidas[k]) return;
         pedidas[k] = true;
-        db().doc(`jogos/${j.id}/respostas/${id}`).get().then((d) => { respostas[k] = Array.isArray(d.data()?.textos) ? d.data().textos : []; marca = ''; if (secao === 'jogo') desenharJogos(); }).catch(() => { delete pedidas[k]; });
+        sb().from('cel_game_answers').select('answers').eq('game_id', j.id).eq('alter_id', id).maybeSingle().then(({ data, error }) => { if (error) throw error; respostas[k] = Array.isArray(data?.answers) ? data.answers : []; marca = ''; if (secao === 'jogo') desenharJogos(); }).catch(() => { delete pedidas[k]; });
       });
       html += `<div class="post" data-id="${esc(j.id)}"><div class="item-meta">${esc(NOMES[j.categoria] || j.categoria)} • ${j.alters.map((id) => esc(alter(id)?.name || '?') + (respIds.includes(id) ? ' ✓' : ' …')).join(' • ')}</div>` +
         (j.perguntas || []).map((p, i) => `<p><b>${esc(p)}</b></p>` + (pronto ? j.alters.map((id) => `<div>↳ ${esc(alter(id)?.name || '?')}: ${esc(respostas[`${j.id}/${id}`]?.[i] ?? '...')}</div>`).join('') : respondi ? '' : `<input type="text" maxlength="200" data-r="${i}" placeholder="Sua resposta..." />`)).join('') +
@@ -129,7 +166,9 @@
       const cat = $('jogoCat')?.value || 'leve', pool = [...(BANCO[cat] || BANCO.leve)];
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
       try {
-        await db().doc(`jogos/${meu}_${DIA()}`).set({ host: meu, alters: [meu, ...conv.map((a) => a.id)], uids: [...new Set([uid, ...conv.map((a) => a.ownerUid)].filter(Boolean))], categoria: cat, perguntas: pool.slice(0, 5), responderam: [], ts: Date.now() });
+        const game = { id: `${meu}_${DIA()}`, host: meu, alters: [meu, ...conv.map((a) => a.id)], uids: [...new Set([uid, ...conv.map((a) => a.ownerUid).filter(x => window.CEL_CLOUD?.isUuid?.(x))])], categoria: cat, perguntas: pool.slice(0, 5), responderam: [], ts: Date.now() };
+        const { error } = await sb().from('cel_games').insert({ id: game.id, host_alter: game.host, alters: game.alters, uids: game.uids, category: game.categoria, questions: game.perguntas, answered_by: game.responderam, ts: game.ts, owner_uid: uid }, { onConflict: 'id' });
+        if (error) throw error;
         escolhidos = []; marca = ''; window.som?.('novo');
       } catch { alert('Não foi possível criar o jogo.'); }
     } else if (b.dataset.jogo === 'responder') {
@@ -138,8 +177,12 @@
       const textos = [...card.querySelectorAll('[data-r]')].map((i) => i.value.trim());
       if (textos.some((t) => !t)) return alert('Responda as 5.');
       try {
-        await db().doc(`jogos/${id}/respostas/${meu}`).set({ ownerUid: uid, textos });
-        await db().doc(`jogos/${id}`).update({ responderam: firebase.firestore.FieldValue.arrayUnion(meu) });
+        const { error: answerError } = await sb().from('cel_game_answers').upsert({ game_id: id, alter_id: meu, owner_uid: uid, answers: textos, ts: Date.now() }, { onConflict: 'game_id,alter_id' });
+        if (answerError) throw answerError;
+        const { data: gameRow, error: gameError } = await sb().from('cel_games').select('answered_by').eq('id', id).single();
+        if (gameError) throw gameError;
+        const { error: updateError } = await sb().from('cel_games').update({ answered_by: [...new Set([...(gameRow.answered_by || []), meu])] }).eq('id', id);
+        if (updateError) throw updateError;
       } catch { alert('Não foi possível enviar.'); }
     }
   });
@@ -157,12 +200,24 @@
     parar = []; jogos = null; marca = '';
   }
 
+  async function carregarJogos() {
+    const client = sb(), uid = eu();
+    if (!client || !uid) return;
+    const { data: rows, error } = await client.from('cel_games').select('*').contains('uids', [uid]).order('ts', { ascending: false }).limit(50);
+    if (error) { console.warn('[JOGOS] Falha ao carregar:', error.message); return; }
+    jogos = (rows || []).map(r => ({ id:r.id, host:r.host_alter, alters:r.alters || [], uids:r.uids || [], categoria:r.category, perguntas:r.questions || [], responderam:r.answered_by || [], ts:Number(r.ts) || 0 }));
+    marca = '';
+    if (secao === 'jogo') desenharJogos();
+  }
+
   function iniciarListenersPombal() {
     const uid = eu();
     if (!uid) { if (uidAtivo !== null) { uidAtivo = null; pararListenersPombal(); } return; }
     if (uidAtivo !== uid) { uidAtivo = uid; pararListenersPombal(); }
     if (parar.length) return;
-    parar.push(db().collection('jogos').where('uids', 'array-contains', uid).onSnapshot((s) => { jogos = s.docs.map((d) => ({ id: d.id, ...d.data() })); marca = ''; if (secao === 'jogo') desenharJogos(); }, () => {}));
+    const channel = sb().channel(`cel-games-${uid}`).on('postgres_changes', { event: '*', schema: 'public', table: 'cel_games' }, carregarJogos).subscribe();
+    parar.push(() => sb().removeChannel(channel));
+    carregarJogos();
   }
 
   const mostrar = (q) => {
