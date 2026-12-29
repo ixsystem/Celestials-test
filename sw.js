@@ -1,5 +1,5 @@
-// CELESTIALS — cache da casca do app (os dados do Firestore continuam online).
-const CACHE = 'celestials-shell-v3';
+// CELESTIALS — cache da casca do app (os dados do Supabase continuam online).
+const CACHE = 'celestials-shell-v4-supabase';
 const APP_FILES = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const APP_FILES = [
   './js/skins.js?v=1.18',
   './js/audio.js',
   './js/cloud.js',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
   './js/app.js',
   './js/chat.js',
   './js/pwa.js',
